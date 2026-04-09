@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心理健康自评测评</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #f5f7fa;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        h1, h2, h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        .item {
+            margin: 14px 0;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .question {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #222;
+        }
+        .options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .options label {
+            padding: 6px 12px;
+            background: #f1f3f5;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .options input {
+            margin-right: 5px;
+        }
+        button {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            background: #409eff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        button:hover {
+            background: #338ecc;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f9ff;
+            border-radius: 8px;
+            line-height: 1.7;
+            display: none;
+        }
+        .result h3 {
+            color: #0066cc;
+        }
+        .warn {
+            color: #e63946;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>心理健康自评测评</h1>
+
+    <!-- SDS 抑郁自评量表 -->
+    <div class="section" id="sdsSection">
+        <h2>SDS 抑郁自评量表</h2>
+        <div id="sdsForm"></div>
+    </div>
+
+    <!-- SAS 焦虑自评量表 -->
+    <div class="section" id="sasSection">
+        <h2>SAS 焦虑自评量表</h2>
+        <div id="sasForm"></div>
+    </div>
+
+    <button onclick="calculate()">提交测评并查看结果</button>
+
+    <div class="result" id="resultBox">
+        <h3>测评结果</h3>
+        <div id="resultContent"></div>
+        <p class="warn" style="margin-top:15px;">
+            本测评仅为自评参考，不能替代专业医学诊断。如情绪持续困扰，请及时寻求专业心理/精神科帮助。
+        </p >
+    </div>
+</div>
+
+<script>
+    // ==================== SDS 题目 ====================
+    const sdsItems = [
+        { q: "我感到情绪沮丧，郁闷", reverse: false },
+        { q: "我感到早晨心情最好", reverse: true },
+        { q: "我要哭或想哭", reverse: false },
+        { q: "我夜间睡眠不好", reverse: false },
+        { q: "我吃饭像平常一样多", reverse: true },
+        { q: "我的性功能正常", reverse: true },
+        { q: "我感到体重减轻", reverse: false },
+        { q: "我为便秘烦恼", reverse: false },
+        { q: "我的心跳比平时快", reverse: false },
+        { q: "我无故感到疲乏", reverse: false },
+        { q: "我的头脑像平常一样清楚", reverse: true },
+        { q: "我做事情像平常一样不感到困难", reverse: true },
+        { q: "我坐卧难安，难以保持平静", reverse: false },
+        { q: "我对未来感到有希望", reverse: true },
+        { q: "我比平时更容易激怒", reverse: false },
+        { q: "我觉得决定什么事很容易", reverse: true },
+        { q: "我感到自己是有用的和不可缺少的人", reverse: true },
+        { q: "我的生活很有意思", reverse: true },
+        { q: "假若我死了，别人会过得更好", reverse: false },
+        { q: "我仍旧喜欢自己平时喜欢的东西", reverse: true }
+    ];
+
+    // ==================== SAS 题目 ====================
+    const sasItems = [
+        { q: "我觉得比平常容易紧张和着急", reverse: false },
+        { q: "我无缘无故的感到害怕", reverse: false },
+        { q: "我容易心里烦乱或感到惊恐", reverse: false },
+        { q: "我觉得我可能将要发疯", reverse: false },
+        { q: "我觉得一切都很好", reverse: true },
+        { q: "我手脚发抖打颤", reverse: false },
+        { q: "我因为头痛、头颈痛和背痛而烦恼", reverse: false },
+        { q: "我感觉容易衰弱和疲乏", reverse: false },
+        { q: "我觉得心平气和，而且容易安静坐着", reverse: true },
+        { q: "我觉得心跳得很快", reverse: false },
+        { q: "我因为一阵阵头晕而苦恼", reverse: false },
+        { q: "我有晕倒发作或要晕倒似的", reverse: false },
+        { q: "我吸气呼气都感到很容易", reverse: true },
+        { q: "我手脚麻木和刺痛", reverse: false },
+        { q: "我因为胃痛和消化不良而苦恼", reverse: false },
+        { q: "我常常要小便", reverse: false },
+        { q: "我的手常常是潮湿的", reverse: false },
+        { q: "我脸红发热", reverse: false },
+        { q: "我容易入睡，并且一夜睡的很好", reverse: true },
+        { q: "我做恶梦", reverse: false }
+    ];
+
+    // 生成题目
+    function renderForm() {
+        let sdsHtml = '';
+        sdsItems.forEach((item, i) => {
+            sdsHtml += `
+            <div class="item">
+                <div class="question">${i+1}. ${item.q}</div>
+                <div class="options">
+                    <label><input type="radio" name="sds${i}" value="1" required> 从无/偶尔</label>
+                    <label><input type="radio" name="sds${i}" value="2"> 有时</label>
+                    <label><input type="radio" name="sds${i}" value="3"> 经常</label>
+                    <label><input type="radio" name="sds${i}" value="4"> 总是</label>
+                </div>
+            </div>`;
+        });
+        document.getElementById('sdsForm').innerHTML = sdsHtml;
+
+        let sasHtml = '';
+        sasItems.forEach((item, i) => {
+            sasHtml += `
+            <div class="item">
+                <div class="question">${i+1}. ${item.q}</div>
+                <div class="options">
+                    <label><input type="radio" name="sas${i}" value="1" required> 无/很少</label>
+                    <label><input type="radio" name="sas${i}" value="2"> 有时</label>
+                    <label><input type="radio" name="sas${i}" value="3"> 大多</label>
+                    <label><input type="radio" name="sas${i}" value="4"> 几乎</label>
+                </div>
+            </div>`;
+        });
+        document.getElementById('sasForm').innerHTML = sasHtml;
+    }
+
+    // 计算分数
+    function calculate() {
+        // SDS
+        let sdsRaw = 0;
+        for (let i = 0; i < 20; i++) {
+            const v = document.querySelector(`input[name="sds${i}"]:checked`);
+            if (!v) return alert("请完成所有题目");
+            let val = parseInt(v.value);
+            if (sdsItems[i].reverse) val = 5 - val;
+            sdsRaw += val;
+        }
+        const sdsStd = Math.round(sdsRaw * 1.25);
+
+        // SAS
+        let sasRaw = 0;
+        for (let i = 0; i < 20; i++) {
+            const v = document.querySelector(`input[name="sas${i}"]:checked`);
+            if (!v) return alert("请完成所有题目");
+            let val = parseInt(v.value);
+            if (sasItems[i].reverse) val = 5 - val;
+            sasRaw += val;
+        }
+        const sasStd = Math.round(sasRaw * 1.25);
+
+        // 结果解读
+        function getSdsLevel(s) {
+            if (s < 50) return "正常";
+            if (s <= 59) return "轻度抑郁";
+            if (s <= 69) return "中度抑郁";
+            return "重度抑郁";
+        }
+        function getSasLevel(s) {
+            if (s < 50) return "正常";
+            if (s <= 59) return "轻度焦虑";
+            if (s <= 69) return "中度焦虑";
+            return "重度焦虑";
+        }
+
+        const res = `
+            <p><strong>SDS抑郁量表</strong></p >
+            <p>原始分：${sdsRaw} ｜ 标准分：${sdsStd} ｜ 结果：${getSdsLevel(sdsStd)}</p >
+            <br>
+            <p><strong>SAS焦虑量表</strong></p >
+            <p>原始分：${sasRaw} ｜ 标准分：${sasStd} ｜ 结果：${getSasLevel(sasStd)}</p >
+        `;
+
+        document.getElementById('resultContent').innerHTML = res;
+        document.getElementById('resultBox').style.display = 'block';
+    }
+
+    window.onload = renderForm;
+</script>
+</body>
+</html>
